@@ -18,15 +18,15 @@
   "widgets": [
     {
       "path": "release/satorusaka.qui.clients.widget.json",
-      "sha256": "64208ea3449580590de346ea9958987f8711d01539d37b8949196cbf1010bddc"
+      "sha256": "a397e2f82784c50ae059b104609945113df3920fbb6db74df62e32585f864304"
     },
     {
       "path": "release/satorusaka.qui.downloads.widget.json",
-      "sha256": "980b7e2f64471040314d577b5fe55b949fedd439925d9b5f216c5888548c7087"
+      "sha256": "da652d4c6fe4f37b83319bac26feb89be3d438453e0ee10ff090ad5b2188b7c4"
     },
     {
       "path": "release/satorusaka.qui.finished.widget.json",
-      "sha256": "76c33c2812cd59adf5b37c4feb762aaaae356de97a48a750c019ec0c606e8fdb"
+      "sha256": "093b4dbcc5396f5dc4fb1a99cd6167d04b252c84471b062c42e1e6cc3898e018"
     },
     {
       "path": "release/satorusaka.qui.speed.widget.json",

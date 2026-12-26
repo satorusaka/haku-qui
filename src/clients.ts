@@ -12,7 +12,7 @@ const rates = (item: Item) => line(10, rate('down', item.down!), rate('up', item
 const top = heading('dns', 'Clients')
 
 const base = widget('satorusaka.qui.clients', '1.0.0', 'Clients', [clients], {
-  '4x3': column(6, top, scrolling(clients.entries, { limit: most.clients, air: 8, row: item => lines(4,
+  '4x3..4x8': column(6, top, scrolling(clients.entries, { limit: most.clients, air: 8, row: item => lines(4,
     row(7, mark(item), wide(name(item['entry.name']!, 14)), ...trouble(item), when(quiet(item.free!), is(item.state!, 'good'))),
     when(row(8, wide(quiet(item.seeding!)), rates(item)), online(item))) })),
   '4x2': column(6, top, scrolling(clients.entries, { limit: most.clients, air: 5, row: item => row(7, mark(item, 15), wide(name(item['entry.name']!)), either(...trouble(item)), when(rates(item), is(item.state!, 'good'))) })),
