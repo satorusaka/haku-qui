@@ -1,0 +1,125 @@
+{
+  "name": "satorusaka.qui.downloads.v1",
+  "report": {
+    "type": "object",
+    "required": [
+      "count",
+      "active",
+      "down",
+      "downSmall",
+      "lastAt",
+      "items"
+    ],
+    "properties": {
+      "count": {
+        "type": "number"
+      },
+      "active": {
+        "type": "number"
+      },
+      "down": {
+        "type": "number"
+      },
+      "downSmall": {
+        "type": "number"
+      },
+      "lastAt": {
+        "type": "string",
+        "maxLength": 32,
+        "nullable": true
+      },
+      "items": {
+        "type": "array",
+        "maxItems": 48,
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "place",
+            "name",
+            "plain",
+            "state",
+            "note",
+            "left",
+            "percent",
+            "paused",
+            "busy"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "place": {
+              "type": "number"
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "plain": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "state": {
+              "type": "string",
+              "maxLength": 8,
+              "enum": [
+                "down",
+                "stuck",
+                "idle"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "left": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "percent": {
+              "type": "number"
+            },
+            "paused": {
+              "type": "boolean"
+            },
+            "busy": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  },
+  "actions": {
+    "pause": {
+      "args": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      }
+    },
+    "resume": {
+      "args": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      }
+    }
+  }
+}

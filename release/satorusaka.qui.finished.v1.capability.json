@@ -1,0 +1,56 @@
+{
+  "name": "satorusaka.qui.finished.v1",
+  "report": {
+    "type": "object",
+    "required": [
+      "count",
+      "today",
+      "items"
+    ],
+    "properties": {
+      "count": {
+        "type": "number"
+      },
+      "today": {
+        "type": "number"
+      },
+      "items": {
+        "type": "array",
+        "maxItems": 40,
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "name",
+            "plain",
+            "size",
+            "at"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "plain": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "size": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "at": {
+              "type": "string",
+              "maxLength": 32
+            }
+          }
+        }
+      }
+    }
+  },
+  "actions": {}
+}

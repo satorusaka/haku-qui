@@ -1,0 +1,177 @@
+{
+  "name": "satorusaka.qui.speed.v1",
+  "report": {
+    "type": "object",
+    "required": [
+      "down",
+      "up",
+      "downSmall",
+      "upSmall",
+      "slowed",
+      "peak",
+      "own",
+      "down0",
+      "up0",
+      "down1",
+      "up1",
+      "down2",
+      "up2",
+      "down3",
+      "up3",
+      "down4",
+      "up4",
+      "down5",
+      "up5",
+      "down6",
+      "up6",
+      "down7",
+      "up7",
+      "down8",
+      "up8",
+      "down9",
+      "up9",
+      "down10",
+      "up10",
+      "down11",
+      "up11"
+    ],
+    "properties": {
+      "down": {
+        "type": "number"
+      },
+      "up": {
+        "type": "number"
+      },
+      "downSmall": {
+        "type": "number"
+      },
+      "upSmall": {
+        "type": "number"
+      },
+      "slowed": {
+        "type": "number"
+      },
+      "peak": {
+        "type": "number"
+      },
+      "own": {
+        "type": "object",
+        "required": [
+          "slow",
+          "busy",
+          "free",
+          "today",
+          "both"
+        ],
+        "properties": {
+          "slow": {
+            "type": "boolean"
+          },
+          "busy": {
+            "type": "boolean"
+          },
+          "free": {
+            "type": "string",
+            "maxLength": 24
+          },
+          "today": {
+            "type": "string",
+            "maxLength": 24
+          },
+          "both": {
+            "type": "string",
+            "maxLength": 48
+          }
+        }
+      },
+      "down0": {
+        "type": "number"
+      },
+      "up0": {
+        "type": "number"
+      },
+      "down1": {
+        "type": "number"
+      },
+      "up1": {
+        "type": "number"
+      },
+      "down2": {
+        "type": "number"
+      },
+      "up2": {
+        "type": "number"
+      },
+      "down3": {
+        "type": "number"
+      },
+      "up3": {
+        "type": "number"
+      },
+      "down4": {
+        "type": "number"
+      },
+      "up4": {
+        "type": "number"
+      },
+      "down5": {
+        "type": "number"
+      },
+      "up5": {
+        "type": "number"
+      },
+      "down6": {
+        "type": "number"
+      },
+      "up6": {
+        "type": "number"
+      },
+      "down7": {
+        "type": "number"
+      },
+      "up7": {
+        "type": "number"
+      },
+      "down8": {
+        "type": "number"
+      },
+      "up8": {
+        "type": "number"
+      },
+      "down9": {
+        "type": "number"
+      },
+      "up9": {
+        "type": "number"
+      },
+      "down10": {
+        "type": "number"
+      },
+      "up10": {
+        "type": "number"
+      },
+      "down11": {
+        "type": "number"
+      },
+      "up11": {
+        "type": "number"
+      }
+    }
+  },
+  "actions": {
+    "slow": {
+      "args": {
+        "type": "object",
+        "required": [],
+        "properties": {}
+      }
+    },
+    "normal": {
+      "args": {
+        "type": "object",
+        "required": [],
+        "properties": {}
+      }
+    }
+  }
+}
