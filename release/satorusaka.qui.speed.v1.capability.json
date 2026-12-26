@@ -1,0 +1,115 @@
+{
+  "name": "satorusaka.qui.speed.v1",
+  "report": {
+    "type": "object",
+    "required": [
+      "down",
+      "up",
+      "slow",
+      "busy",
+      "away",
+      "free",
+      "today",
+      "graph"
+    ],
+    "properties": {
+      "down": {
+        "type": "object",
+        "required": [
+          "text",
+          "number",
+          "unit"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "number": {
+            "type": "string",
+            "maxLength": 8
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 8
+          }
+        }
+      },
+      "up": {
+        "type": "object",
+        "required": [
+          "text",
+          "number",
+          "unit"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "number": {
+            "type": "string",
+            "maxLength": 8
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 8
+          }
+        }
+      },
+      "slow": {
+        "type": "boolean"
+      },
+      "busy": {
+        "type": "boolean"
+      },
+      "away": {
+        "type": "number"
+      },
+      "free": {
+        "type": "string",
+        "maxLength": 80
+      },
+      "today": {
+        "type": "string",
+        "maxLength": 24,
+        "nullable": true
+      },
+      "graph": {
+        "type": "array",
+        "maxItems": 24,
+        "items": {
+          "type": "object",
+          "required": [
+            "down",
+            "up"
+          ],
+          "properties": {
+            "down": {
+              "type": "number"
+            },
+            "up": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    }
+  },
+  "actions": {
+    "slow": {
+      "args": {
+        "type": "object",
+        "required": [],
+        "properties": {}
+      }
+    },
+    "normal": {
+      "args": {
+        "type": "object",
+        "required": [],
+        "properties": {}
+      }
+    }
+  }
+}

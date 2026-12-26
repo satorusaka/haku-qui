@@ -1,0 +1,28 @@
+import { icon, input, level, paint, preview, setting, text, toggleSetting, value, when, widget } from 'haku-sdk/widgets'
+import { finished as capability, most } from './capabilities.ts'
+import { ago, column, elapsed, first, heading, is, line, lines, missing, named, palette, quiet, row, scrolling, size, some, spread, wide } from './parts.ts'
+
+const finished = input('finished', capability.name)
+const f = (field: string) => finished.field(field)
+const settings = { names: toggleSetting('Show names', true) }
+const shown = setting(settings, 'names')
+const any = some(f('count')), none = is(f('count'), 0)
+const done = (points: number) => paint(icon('check_circle', undefined, points, true), 'good')
+const top = heading('download_done', 'Finished', missing(f('away')), when(line(3, value(f('today'), { digits: 0, level: 'secondary', typography: size(12) }), quiet('today')), some(f('today'))))
+const empty = level(text('Nothing finished yet', 'body', { ...size(13), lines: 2 }), 'secondary')
+const nothing = when(empty, none)
+
+const base = widget('satorusaka.qui.finished', '1.0.0', 'Finished', [finished], {
+  '4x4': column(6, top, when(scrolling(f('items'), { limit: most.finished, air: 5, row: item => row(10, done(18), wide(lines(1, named(item, shown), quiet(item.detail!, 11, 'tertiary'))), elapsed(item.at!)) }), any), nothing),
+  '4x2': column(4, top, when(scrolling(f('items'), { limit: most.finished, air: 3, row: item => row(8, done(15), wide(named(item, shown)), elapsed(item.at!)) }), any), nothing),
+  '2x2': column(0, when(first(f('items'), item => spread(4, heading('download_done', 'Finished'), line(0, done(34)), lines(1, named(item, shown), ago(item.at!)))), any),
+    when(spread(4, heading('download_done', 'Finished'), empty), none)),
+}, settings, palette)
+
+const torrent = (id: number, name: string, size: string, at: string, client = 'Home') => ({ id: `1/${id}`, name, plain: `${size} torrent`, detail: `${size} · ${client}`, at })
+export const sample = { count: 296, today: 3, away: 0, items: [
+  torrent(1, 'openSUSE-Leap-16.0-offline.iso', '4.2 GB', '2026-12-12T09:29:00Z'), torrent(2, 'Rocky-10.1-x86_64-minimal.iso', '1.9 GB', '2026-12-12T07:40:00Z', 'Seedbox'),
+  torrent(3, 'kali-linux-2026.4-installer.iso', '4.4 GB', '2026-12-12T04:35:00Z'), torrent(4, 'nixos-26.05-plasma6.iso', '3.5 GB', '2026-12-11T09:00:00Z'),
+  torrent(5, 'proxmox-ve-9.1.iso', '1.6 GB', '2026-12-11T08:00:00Z', 'Seedbox'), torrent(6, 'raspios-trixie-arm64.img.xz', '1.2 GB', '2026-12-10T08:00:00Z'),
+] }
+export default preview(base, { reports: { finished: sample } })

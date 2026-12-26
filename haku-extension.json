@@ -1,0 +1,98 @@
+{
+  "formatVersion": 1,
+  "id": "satorusaka.qui",
+  "title": "qui",
+  "description": "What qBittorrent is downloading, how fast, and what just finished, from your own qui.",
+  "icon": "download",
+  "repository": "satorusaka/haku-qui",
+  "version": "1.0.0",
+  "compatibility": {
+    "serverMajor": 1,
+    "haku": "0.2.0"
+  },
+  "sdk": "0.4.0",
+  "iconFile": {
+    "path": "release/icon.png",
+    "sha256": "0a0bcd53502df239767835634e8f971c1d90df75817afc13e97e8e0c242e029d"
+  },
+  "widgets": [
+    {
+      "path": "release/satorusaka.qui.clients.widget.json",
+      "sha256": "1d4db1374cf2d98e3e3eb03a8023c5ee9e8bdd20fa201a7c6716e6a0cff8a26c"
+    },
+    {
+      "path": "release/satorusaka.qui.downloads.widget.json",
+      "sha256": "905d093884e9cc7e546e71a994ec591e102764a7e25727ebcf7c740d70e9120a"
+    },
+    {
+      "path": "release/satorusaka.qui.finished.widget.json",
+      "sha256": "994f51a0a8ea07016feed23e6cfd7d585a837c5f1dc3397eb6145940e37156ef"
+    },
+    {
+      "path": "release/satorusaka.qui.speed.widget.json",
+      "sha256": "5e3e9f4401da22f3fa88f76fc1b07bc77c2f9a23f1d5f694efa58789d4c8aa3b"
+    }
+  ],
+  "capabilities": [
+    {
+      "path": "release/satorusaka.qui.clients.v1.capability.json",
+      "sha256": "c4725f07bce8dbea0e6b12f036d27bf52dacfefb5141b23d34a55581b039dff0"
+    },
+    {
+      "path": "release/satorusaka.qui.downloads.v1.capability.json",
+      "sha256": "3d3046a2c0fb9ed5af45f7969a6ed9c56df930518562453a229bb0de2e849882"
+    },
+    {
+      "path": "release/satorusaka.qui.finished.v1.capability.json",
+      "sha256": "00f8d5f44e8d475454429adde28232465352902f6476ccd9743b2bd1ae4b38c9"
+    },
+    {
+      "path": "release/satorusaka.qui.speed.v1.capability.json",
+      "sha256": "78a772cf30940f7358545ced76729c833379e8006fd425855365bdc4e4922773"
+    }
+  ],
+  "connection": {
+    "settings": [
+      {
+        "key": "address",
+        "label": "qui address",
+        "type": "address"
+      },
+      {
+        "key": "apiKey",
+        "label": "API key",
+        "secret": true
+      }
+    ],
+    "apiKey": {
+      "setting": "apiKey",
+      "create": {
+        "setting": "address",
+        "path": "/settings?tab=api"
+      }
+    }
+  },
+  "runtime": {
+    "module": {
+      "path": "release/runtime.js",
+      "sha256": "44886eff214b33979e8ee80b33c1d465ae7b878bfd9b9d9c02d0ffaa85d27242"
+    },
+    "refreshSeconds": 15,
+    "actions": true,
+    "local": [
+      {
+        "setting": "address",
+        "protocols": [
+          "http",
+          "https"
+        ],
+        "purpose": "Reads your torrents from qui, and pauses, resumes or slows them down when you tap a button"
+      }
+    ],
+    "sendTo": {
+      "apiKey": [
+        "local:address"
+      ]
+    }
+  }
+}
