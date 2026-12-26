@@ -246,7 +246,13 @@ function sensorValue(sensor: string, { downloads, down, up, free }: Reading) {
 const signature = (clients: Client[]) => JSON.stringify(clients.map(({ id, name }) => [id, name]))
 const capabilities = [downloadsCapability.name, speedCapability.name, finishedCapability.name, clientsCapability.name]
 
-export const { catalog, refresh, invoke } = defineRuntimeModule<Settings>({
+export const { identify, catalog, refresh, invoke } = defineRuntimeModule<Settings>({
+  async identify(ctx) {
+    const { setupRequired } = await (await ctx.fetch(`${server(ctx)}/api/auth/check-setup`)).json<{ setupRequired?: boolean }>()
+    if (setupRequired) throw new Error('Finish setting up qui first.')
+    return setupRequired === false ? 'qui' : null
+  },
+
   async catalog(ctx) {
     read = undefined
     const from = await current(ctx)

@@ -21,6 +21,7 @@ var __module = (() => {
   var module_exports = {};
   __export(module_exports, {
     catalog: () => catalog,
+    identify: () => identify,
     invoke: () => invoke,
     refresh: () => refresh
   });
@@ -405,7 +406,12 @@ var __module = (() => {
   }
   var signature = (clients2) => JSON.stringify(clients2.map(({ id, name }) => [id, name]));
   var capabilities = [downloads.name, speed.name, finished.name, clients.name];
-  var { catalog, refresh, invoke } = defineRuntimeModule({
+  var { identify, catalog, refresh, invoke } = defineRuntimeModule({
+    async identify(ctx) {
+      const { setupRequired } = await (await ctx.fetch(`${server(ctx)}/api/auth/check-setup`)).json();
+      if (setupRequired) throw new Error("Finish setting up qui first.");
+      return setupRequired === false ? "qui" : null;
+    },
     async catalog(ctx) {
       read = void 0;
       const from = await current(ctx);

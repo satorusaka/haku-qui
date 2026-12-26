@@ -196,3 +196,14 @@ test('works under a path', async () => {
   await using module = await start({ answer: ({ url }) => url.pathname === '/qui/api/instances' ? Response.json([client(1, 'Home', { connected: false })]) : undefined }, 'https://home.example/qui/')
   assert.equal((await module.catalog()).length, 5)
 })
+
+test('the Test button names qui, and sends nothing of the Owner’s', async () => {
+  const answering = (answer: () => Response) => startModule({ settings: { address: '192.168.1.20:7476', apiKey: 'made-up-key' }, now, respond: ({ url }) => url.pathname === '/api/auth/check-setup' ? answer() : new Response('', { status: 404 }) })
+  await using module = await answering(() => Response.json({ setupRequired: false }))
+  assert.equal(await module.identify('address'), 'qui')
+  assert.ok(module.requests.length === 1 && module.requests.every(({ method, headers }) => method === 'GET' && !headers.authorization && !headers['x-api-key'] && !headers['x-emby-token'] && !headers['x-plex-token']))
+  await using other = await answering(() => new Response('<html>'))
+  await rejects(other.identify('address'), /no .+ at this address/)
+  await using wrong = await answering(() => Response.json({ setupRequired: true }))
+  await rejects(wrong.identify('address'), /Finish setting up qui first/)
+})
