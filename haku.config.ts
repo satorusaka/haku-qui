@@ -12,7 +12,7 @@ export default defineExtension({
   icon: 'download',
   iconFile: 'icon.png',
   repository: 'satorusaka/haku-qui',
-  version: '1.0.0',
+  version: '1.0.1',
   haku: '0.2.0',
   widgets: [downloadsWidget, speedWidget, finishedWidget, clientsWidget],
   capabilities: [downloads, speed, finished, clients],
