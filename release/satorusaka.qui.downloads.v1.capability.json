@@ -4,9 +4,9 @@
     "type": "object",
     "required": [
       "count",
-      "headline",
-      "speed",
-      "away",
+      "active",
+      "down",
+      "downSmall",
       "lastAt",
       "items"
     ],
@@ -14,15 +14,13 @@
       "count": {
         "type": "number"
       },
-      "headline": {
-        "type": "string",
-        "maxLength": 32
+      "active": {
+        "type": "number"
       },
-      "speed": {
-        "type": "string",
-        "maxLength": 16
+      "down": {
+        "type": "number"
       },
-      "away": {
+      "downSmall": {
         "type": "number"
       },
       "lastAt": {
@@ -37,6 +35,7 @@
           "type": "object",
           "required": [
             "id",
+            "place",
             "name",
             "plain",
             "state",
@@ -50,6 +49,9 @@
             "id": {
               "type": "string",
               "maxLength": 80
+            },
+            "place": {
+              "type": "number"
             },
             "name": {
               "type": "string",

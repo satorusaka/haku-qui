@@ -1,6 +1,6 @@
 import { defineRuntimeModule } from 'haku-sdk/runtime'
 import type { RuntimeContext, RuntimeReport, RuntimeResource } from 'haku-sdk/runtime'
-import { above, bars, clients as clientsCapability, downloads as downloadsCapability, finished as finishedCapability, most, speed as speedCapability } from './capabilities.ts'
+import { above, bar, bars, clients as clientsCapability, downloads as downloadsCapability, finished as finishedCapability, most, speed as speedCapability } from './capabilities.ts'
 
 type Settings = { address: string }
 type Context = RuntimeContext<Settings>
@@ -22,7 +22,6 @@ const fresh = { read: 8 * second, today: 5 * minute }
 const patience = 30 * second, regret = minute
 const slot = hour / bars
 
-const allKey = 'all'
 const keyOf = ({ id }: Client) => `client:${id}`
 const sensors = [
   { key: 'downloading', label: 'Downloading', icon: 'download' },
@@ -137,7 +136,7 @@ function size(bytes: number, unit = Math.max(0, units.findIndex((_, index) => by
   return [unit > 1 && amount < 100 ? String(Math.round(amount * 10) / 10) : String(Math.round(amount)), units[unit]!]
 }
 const sized = (bytes: number) => size(bytes).join(' ')
-const rate = (bytes: number) => { const [number, unit] = size(bytes); return { text: `${number} ${unit}/s`, number, unit: `${unit}/s` } }
+const rate = (bytes: number) => `${sized(bytes)}/s`
 const part = (done: number, all: number) => { const [a, unit] = size(done), [b, whole] = size(all); return unit === whole ? `${a} of ${b} ${unit}` : `${a} ${unit} of ${b} ${whole}` }
 
 /** qBittorrent says 100 days for a time it doesn't know. */
@@ -164,7 +163,6 @@ function stateOf({ state, num_seeds, eta, dlspeed }: Torrent): [State, string] {
   }
 }
 
-const idOf = ({ client }: Reading, { hash }: Torrent) => `${client.id}/${hash}`
 /** The tap qui doesn't report yet, or the one it refused. */
 function waiting(key: string, now: string) {
   const tap = taps.get(key)
@@ -175,84 +173,73 @@ function forgetTaps(now: number) {
   for (const [key, { at, problem }] of taps) if (now - at > (problem ? regret : patience)) taps.delete(key)
 }
 
-function downloadsReport(found: Reading[], away: number) {
-  const all = found.flatMap(reading => reading.downloads.map(torrent => ({ reading, torrent, state: stateOf(torrent) })))
-    // The one closest to done comes first, which moves less than an order by speed would.
-    .sort((a, b) => place[a.state[0]] - place[b.state[0]] || Number(isPaused(a.torrent)) - Number(isPaused(b.torrent)) || b.torrent.progress - a.torrent.progress || (a.torrent.hash < b.torrent.hash ? -1 : 1))
-  const paused = all.filter(({ torrent }) => isPaused(torrent)).length
-  const count = found.reduce((sum, reading) => sum + reading.count, 0)
-  const last = Math.max(0, ...found.map(({ finished }) => finished[0]?.completion_on ?? 0))
-  return {
-    count, headline: !count ? 'All done' : paused === count ? `${count} paused` : `${count - paused} active`,
-    speed: rate(found.reduce((sum, { down }) => sum + down, 0)).text, away, lastAt: last ? new Date(last * second).toISOString() : null,
-    items: all.slice(0, most.downloads).map(({ reading, torrent, state: [state, words] }) => {
-      const id = idOf(reading, torrent)
-      const tap = waiting(id, isPaused(torrent) ? 'pause' : 'resume')
-      const amount = torrent.size > 0 ? part(torrent.completed, torrent.size) : 'Size not known yet'
-      return {
-        id, name: torrent.name.slice(0, 120), plain: torrent.size > 0 ? `${sized(torrent.size)} download` : 'Download', state,
-        note: tap?.problem ?? (state === 'down' ? `${amount} · ${rate(torrent.dlspeed).text}` : amount), left: words,
-        // Never 100 before it is done.
-        percent: Math.min(99, Math.max(0, Math.floor(torrent.progress * 100))), paused: isPaused(torrent), busy: Boolean(tap && !tap.problem),
-      }
-    }),
-  }
+const rounded = (bytes: number, power: number) => Math.round(bytes / 1024 ** power * 100) / 100
+/** A speed as numbers that add up: in MB/s, and in KB/s for when that says too little. */
+const adding = (bytes: number) => [rounded(bytes, 2), Math.round(bytes / 1024)] as const
+
+function downloadsReport(reading: Reading) {
+  const [down, downSmall] = adding(reading.down)
+  const items = reading.downloads.map(torrent => {
+    const [state, words] = stateOf(torrent)
+    const id = `${reading.client.id}/${torrent.hash}`, paused = isPaused(torrent)
+    const tap = waiting(id, paused ? 'pause' : 'resume')
+    const amount = torrent.size > 0 ? part(torrent.completed, torrent.size) : 'Size not known yet'
+    return {
+      id, name: torrent.name.slice(0, 120), plain: torrent.size > 0 ? `${sized(torrent.size)} download` : 'Download', state,
+      // The one closest to done comes first, which moves less than an order by speed would.
+      place: (place[state] + Number(paused)) * 10 + 1 - torrent.progress,
+      note: tap?.problem ?? (state === 'down' ? `${amount} · ${rate(torrent.dlspeed)}` : amount), left: words,
+      // Never 100 before it is done.
+      percent: Math.min(99, Math.max(0, Math.floor(torrent.progress * 100))), paused, busy: Boolean(tap && !tap.problem),
+    }
+  }).sort((a, b) => a.place - b.place)
+  const last = reading.finished[0]?.completion_on
+  return { count: reading.count, active: reading.count - items.filter(({ paused }) => paused).length, down, downSmall, lastAt: last ? new Date(last * second).toISOString() : null, items }
 }
 
-async function speedReport(ctx: Context, found: Reading[], away: number) {
+async function speedReport(ctx: Context, { client, down, up, slow, free }: Reading) {
   const now = Math.floor(ctx.now() / slot)
   const hour = Array.from({ length: bars }, (_, index) => {
-    const sums = found.map(({ client }) => history?.[client.id]?.[now - bars + 1 + index]).filter(entry => entry !== undefined)
-    return { down: sums.reduce((sum, [down,, readings]) => sum + down / readings, 0), up: sums.reduce((sum, [, up, readings]) => sum + up / readings, 0) }
+    const [sumDown, sumUp, readings] = history?.[client.id]?.[now - bars + 1 + index] ?? [0, 0, 1]
+    return { down: sumDown / readings, up: sumUp / readings }
   })
-  // One scale for both, so a bar twice as long is twice as fast on either side of the line.
-  const scale = Math.max(1, ...hour.map(({ down }) => down / above), ...hour.map(({ up }) => up / (1 - above)))
-  const share = (bytes: number, of: number) => Math.round(bytes / of / scale * 1000) / 10
-  const downloaded = (await Promise.all(found.map(({ client }) => today(ctx, client)))).filter(bytes => bytes !== null)
-  const slow = found.some(({ slow }) => slow)
-  const busy = found.some(({ client, slow }) => waiting(`speed/${client.id}`, slow ? 'slow' : 'normal'))
-  // Clients often share a disk, so their free space can't be added up.
-  const tight = found.filter(({ free }) => free !== null).sort((a, b) => a.free! - b.free!)[0]
+  const downloaded = await today(ctx, client)
+  const words = { free: free === null ? '' : `${sized(free)} free`, today: downloaded === null ? '' : `${sized(downloaded)} today` }
+  const [mbDown, kbDown] = adding(down), [mbUp, kbUp] = adding(up)
   return {
-    down: rate(found.reduce((sum, { down }) => sum + down, 0)), up: rate(found.reduce((sum, { up }) => sum + up, 0)), slow, busy, away,
-    free: tight ? `${sized(tight.free!)} free${found.length > 1 ? ` on ${tight.client.name}` : ''}`.slice(0, 80) : '',
-    today: downloaded.length ? `${sized(downloaded.reduce((sum, bytes) => sum + bytes, 0))} today` : null,
-    graph: hour.map(({ down, up }) => ({ down: share(down, above), up: share(up, 1 - above) })),
+    down: mbDown, downSmall: kbDown, up: mbUp, upSmall: kbUp, slowed: Number(slow),
+    own: { slow, busy: Boolean(waiting(`speed/${client.id}`, slow ? 'slow' : 'normal')), ...words, both: [words.today, words.free].filter(Boolean).join(' · ') },
+    // One scale for both directions, so a bar twice as long is twice as fast on either side of the line.
+    peak: Math.round(Math.max(0, ...hour.map(({ down }) => down / above), ...hour.map(({ up }) => up / (1 - above))) / 1024),
+    ...Object.fromEntries(hour.flatMap(({ down, up }, index) => [[bar('down', index), Math.round(down / 1024)], [bar('up', index), Math.round(up / 1024)]])),
   }
 }
 
-function finishedReport(ctx: Context, found: Reading[], away: number, several: boolean) {
+function finishedReport(ctx: Context, { client, finished, finishedCount }: Reading) {
   const midnight = Date.parse(new Date(ctx.time.midnight(ctx.time.date(ctx.now()))).toISOString())
-  const all = found.flatMap(reading => reading.finished.map(torrent => ({ reading, torrent }))).sort((a, b) => b.torrent.completion_on - a.torrent.completion_on)
   return {
-    count: found.reduce((sum, { finishedCount }) => sum + finishedCount, 0), today: all.filter(({ torrent }) => torrent.completion_on * second >= midnight).length, away,
-    items: all.slice(0, most.finished).map(({ reading, torrent }) => ({
-      id: idOf(reading, torrent), name: torrent.name.slice(0, 120), plain: `${sized(torrent.size)} torrent`,
-      detail: `${sized(torrent.size)}${several ? ` · ${reading.client.name}` : ''}`.slice(0, 64), at: new Date(torrent.completion_on * second).toISOString(),
+    count: finishedCount, today: finished.filter(({ completion_on }) => completion_on * second >= midnight).length,
+    items: finished.map(({ hash, name, size: bytes, completion_on }) => ({
+      id: `${client.id}/${hash}`, name: name.slice(0, 120), plain: `${sized(bytes)} torrent`, size: sized(bytes), at: new Date(completion_on * second).toISOString(),
     })),
   }
 }
 
-const clientsReport = (from: { client: Client; reading: Reading | null }[]) => ({
-  count: from.length,
-  items: from.map(({ client, reading }) => {
-    const [state, problem] = !reading ? ['bad', 'Can’t connect'] : client.connectionStatus === 'disconnected' ? ['warn', 'No network'] : ['good', '']
-    return {
-      id: String(client.id), name: client.name.slice(0, 64) || 'qBittorrent', state: state!, problem: problem!, online: Boolean(reading),
-      down: reading ? rate(reading.down).text : '', up: reading ? rate(reading.up).text : '',
-      free: reading?.free != null ? `${sized(reading.free)} free` : '', seeding: reading ? `${reading.seeding} seeding` : '',
-    }
-  }),
-})
+function clientReport({ connectionStatus }: Client, reading: Reading | null) {
+  if (!reading) return { state: 'bad', problem: 'Can’t connect', online: false, seeds: 0, down: '', up: '', free: '', seeding: '' }
+  const cut = connectionStatus === 'disconnected'
+  return {
+    state: cut ? 'warn' : 'good', problem: cut ? 'No network' : '', online: true, seeds: reading.seeding,
+    down: rate(reading.down), up: rate(reading.up), free: reading.free === null ? '' : `${sized(reading.free)} free`, seeding: `${reading.seeding} seeding`,
+  }
+}
 
-const rounded = (bytes: number, power: number) => Math.round(bytes / 1024 ** power * 100) / 100
-function sensorValue(sensor: string, found: Reading[]) {
-  const sum = (of: (reading: Reading) => number) => found.reduce((total, reading) => total + of(reading), 0)
+function sensorValue(sensor: string, { downloads, down, up, free }: Reading) {
   switch (sensor) {
-    case 'downloading': return { value: sum(({ downloads }) => downloads.filter(torrent => !isPaused(torrent) && !broken(torrent)).length), digits: 0 }
-    case 'down': return { value: rounded(sum(({ down }) => down), 2), unit: 'MB/s', digits: 1 }
-    case 'up': return { value: rounded(sum(({ up }) => up), 2), unit: 'MB/s', digits: 1 }
-    default: return found[0]?.free != null ? { value: rounded(found[0].free, 3), unit: 'GB', digits: 0 } : null
+    case 'downloading': return { value: downloads.filter(torrent => !isPaused(torrent) && !broken(torrent)).length, digits: 0 }
+    case 'down': return { value: rounded(down, 2), unit: 'MB/s', digits: 1 }
+    case 'up': return { value: rounded(up, 2), unit: 'MB/s', digits: 1 }
+    default: return free === null ? null : { value: rounded(free, 3), unit: 'GB', digits: 0 }
   }
 }
 
@@ -265,38 +252,33 @@ export const { catalog, refresh, invoke } = defineRuntimeModule<Settings>({
     const from = await current(ctx)
     await Promise.all(from.found)
     listed = signature(from.clients)
-    const parts = (key: string, order: number, name = '') => sensors.filter(sensor => name || sensor.key !== 'free').map((sensor): RuntimeResource =>
-      ({ key: `${key}/${sensor.key}`, label: sensor.label, icon: sensor.icon, order, partOf: key, capabilities: ['sensor.number.v1'] }))
-    return [
-      { key: allKey, label: 'All clients', icon: 'download', order: 0, default: true, capabilities }, ...parts(allKey, 0),
-      ...from.clients.flatMap((client, index): RuntimeResource[] => {
-        const name = client.name.slice(0, 120) || 'qBittorrent'
-        return [{ key: keyOf(client), label: name, icon: 'dns', order: index + 1, capabilities }, ...parts(keyOf(client), index + 1, name)]
-      }),
-    ]
+    return from.clients.flatMap((client, order): RuntimeResource[] => {
+      const own = keyOf(client)
+      return [
+        { key: own, label: client.name.slice(0, 120) || 'qBittorrent', icon: 'dns', order, capabilities },
+        ...sensors.map(({ key, label, icon }): RuntimeResource => ({ key: `${own}/${key}`, label, icon, order, partOf: own, capabilities: ['sensor.number.v1'] })),
+      ]
+    })
   },
 
   async refresh(ctx, keys) {
     const from = await current(ctx)
     const readings = await Promise.all(from.found)
-    const all = from.clients.map((client, index) => ({ client, reading: readings[index]! }))
     forgetTaps(ctx.now())
     // Listing again also reads again, which shows a tap or a new client sooner.
     if (listed !== signature(from.clients) || [...taps.values()].some(({ problem }) => !problem)) await ctx.resources.reload()
 
     const reports = await Promise.all(keys.map(async (key): Promise<RuntimeReport[]> => {
-      const [whole, sensor] = key.split('/') as [string, string?]
-      const own = whole === allKey ? all : all.filter(({ client }) => keyOf(client) === whole)
-      const found = own.flatMap(({ reading }) => reading ? [reading] : [])
-      const away = own.length - found.length
-      const nothing = !found.length && (away > 0 || whole !== allKey)
-      if (sensor) return [{ key, capability: 'sensor.number.v1', value: nothing ? null : sensorValue(sensor, found) }]
+      const [own, sensor] = key.split('/') as [string, string?]
+      const index = from.clients.findIndex(client => keyOf(client) === own)
+      const client = from.clients[index], reading = readings[index]
+      if (sensor) return [{ key, capability: 'sensor.number.v1', value: reading ? sensorValue(sensor, reading) : null }]
       return [
-        { key, capability: downloadsCapability.name, value: nothing ? null : downloadsReport(found, away) },
-        { key, capability: speedCapability.name, value: nothing ? null : await speedReport(ctx, found, away) },
-        { key, capability: finishedCapability.name, value: nothing ? null : finishedReport(ctx, found, away, own.length > 1) },
+        { key, capability: downloadsCapability.name, value: reading ? downloadsReport(reading) : null },
+        { key, capability: speedCapability.name, value: reading ? await speedReport(ctx, reading) : null },
+        { key, capability: finishedCapability.name, value: reading ? finishedReport(ctx, reading) : null },
         // This one is about being away, so it always has something to say.
-        { key, capability: clientsCapability.name, value: own.length || whole === allKey ? clientsReport(own) : null },
+        { key, capability: clientsCapability.name, value: client ? clientReport(client, reading ?? null) : null },
       ]
     }))
     return reports.flat()
@@ -304,7 +286,8 @@ export const { catalog, refresh, invoke } = defineRuntimeModule<Settings>({
 
   async invoke(ctx, { key, capability, action, args }) {
     const from = await current(ctx)
-    const own = key === allKey ? from.clients : from.clients.filter(client => keyOf(client) === key)
+    const client = from.clients.find(client => keyOf(client) === key)
+    if (!client?.connected) return 'declined'
 
     /** Sends it, and keeps what came of it for the next report. */
     const tap = async (id: string, path: string, body: object) => {
@@ -325,17 +308,14 @@ export const { catalog, refresh, invoke } = defineRuntimeModule<Settings>({
 
     if (capability === downloadsCapability.name && (action === 'pause' || action === 'resume')) {
       const [, id, hash] = /^(\d+)\/([0-9a-f]{40,64})$/i.exec(String(args.id)) ?? []
-      if (!hash || !own.some(client => String(client.id) === id)) return 'declined'
+      if (!hash || String(client.id) !== id) return 'declined'
       return finish(await tap(String(args.id), `/instances/${id}/torrents/bulk-action`, { action, hashes: [hash] }))
     }
     if (capability === speedCapability.name && (action === 'slow' || action === 'normal')) {
-      const online = own.filter(({ connected }) => connected)
-      const worked = await Promise.all(online.map(async ({ id }) => {
-        // qui can only switch it over, so it matters what it is now.
-        const { enabled } = await get<{ enabled: boolean }>(ctx, `/instances/${id}/alternative-speed-limits`)
-        return enabled === (action === 'slow') || tap(`speed/${id}`, `/instances/${id}/alternative-speed-limits/toggle`, {})
-      }))
-      return finish(worked.length > 0 && worked.every(Boolean))
+      const path = `/instances/${client.id}/alternative-speed-limits`
+      // qui can only switch it over, so it matters what it is now.
+      const { enabled } = await get<{ enabled: boolean }>(ctx, path)
+      return finish(enabled === (action === 'slow') || await tap(`speed/${client.id}`, `${path}/toggle`, {}))
     }
     return 'declined'
   },

@@ -46,10 +46,10 @@ const report = async (module: Module, key: string, capability: string) =>
   (await module.refresh([key])).find(found => found.key === key && found.capability === `satorusaka.qui.${capability}.v1`)!.value as any
 const posts = (module: Module) => module.requests.filter(({ method }) => method === 'POST')
 
-test('lists everything together and each client, and sends the key only to qui', async () => {
+test('lists each client that is on, and sends the key only to qui', async () => {
   await using module = await start({ clients: [...both, client(3, 'Switched off', { isActive: false })] })
   const listed = await module.catalog()
-  assert.deepEqual(listed.filter(({ partOf }) => !partOf).map(({ key, label, default: first }) => [key, label, first]), [['all', 'All clients', true], ['client:1', 'Home', undefined], ['client:2', 'Seedbox', undefined]])
+  assert.deepEqual(listed.filter(({ partOf }) => !partOf).map(({ key, label, default: first }) => [key, label, first]), [['client:1', 'Home', undefined], ['client:2', 'Seedbox', undefined]])
   assert.deepEqual(listed.filter(({ partOf }) => partOf === 'client:1').map(({ key }) => key), ['client:1/downloading', 'client:1/down', 'client:1/up', 'client:1/free'])
   assert.ok(module.requests.every(({ url, method, headers }) => url.origin === 'http://192.168.1.20:7476' && method === 'GET' && headers['x-api-key'] === 'made-up-key'))
 })
@@ -57,8 +57,9 @@ test('lists everything together and each client, and sends the key only to qui',
 test('reports downloads, the closest to done first and paused ones last', async () => {
   await using module = await start()
   await module.catalog()
-  const { items, ...rest } = await report(module, 'all', 'downloads')
-  assert.deepEqual(rest, { count: 7, headline: '5 active', speed: '18.4 MB/s', away: 0, lastAt: '2026-12-24T03:48:00.000Z' })
+  const { items, ...rest } = await report(module, 'client:1', 'downloads')
+  assert.deepEqual(rest, { count: 7, active: 5, down: 18.4, downSmall: 18842, lastAt: '2026-12-24T03:48:00.000Z' })
+  assert.ok(items.every(({ place }: any, index: number) => !index || place >= items[index - 1].place))
   assert.deepEqual(items.map(({ name, state, note, left, percent, paused }: any) => [name, state, note, left, percent, paused]), [
     ['nearly.iso', 'down', '4 of 4 GB · 2 MB/s', '1 min', 99, false], ['fast.iso', 'down', '1.4 of 4 GB · 9.1 MB/s', '4 min', 35, false],
     ['broken.iso', 'stuck', '819 MB of 4 GB', 'Error', 20, false], ['lonely.iso', 'stuck', '410 MB of 4 GB', 'No peers', 10, false],
@@ -68,31 +69,33 @@ test('reports downloads, the closest to done first and paused ones last', async 
 
 test('never reports a tracker', async () => {
   await using module = await start({ clients: both })
-  assert.doesNotMatch(JSON.stringify([await module.catalog(), await module.refresh(['all', 'client:1', 'client:1/down'])]), /tracker|passkey/)
+  assert.doesNotMatch(JSON.stringify([await module.catalog(), await module.refresh(['client:1', 'client:2', 'client:1/down'])]), /tracker|passkey/)
 })
 
 test('says so when nothing is downloading', async () => {
   await using module = await start({ going: null })
   await module.catalog()
-  const { count, headline, items } = await report(module, 'all', 'downloads')
-  assert.deepEqual([count, headline, items], [0, 'All done', []])
+  const { count, active, items } = await report(module, 'client:1', 'downloads')
+  assert.deepEqual([count, active, items], [0, 0, []])
 })
 
-test('adds up speeds, draws both directions on one scale and names the fullest client', async () => {
+test('reports speeds as numbers Haku can add up, with one scale for both directions', async () => {
   await using module = await start({ clients: both })
   await module.catalog()
-  const { graph, ...rest } = await report(module, 'all', 'speed')
-  assert.deepEqual(rest, { down: { text: '18.4 MB/s', number: '18.4', unit: 'MB/s' }, up: { text: '8.8 MB/s', number: '8.8', unit: 'MB/s' }, slow: false, busy: false, away: 0, free: '412 GB free on Seedbox', today: '92 GB today' })
-  assert.equal(graph.length, 24)
-  // 8.8 up needs more room in the smaller half than 18.4 down in the larger, so it fills its half.
-  assert.deepEqual([graph[0], graph.at(-1)], [{ down: 0, up: 0 }, { down: Math.round(18.4 / 0.68 / (8.8 / 0.32) * 1000) / 10, up: 100 }])
-  assert.equal((await report(module, 'client:1', 'speed')).free, '1.8 TB free')
+  const report1 = await report(module, 'client:1', 'speed')
+  const { down, up, downSmall, upSmall, slowed, own } = report1
+  assert.deepEqual({ down, up, downSmall, upSmall, slowed, own }, {
+    down: 18.4, up: 2.1, downSmall: 18842, upSmall: 2150, slowed: 0, own: { slow: false, busy: false, free: '1.8 TB free', today: '46 GB today', both: '46 GB today · 1.8 TB free' },
+  })
+  assert.deepEqual([report1.down0, report1.down11, report1.up11, report1.peak], [0, 18842, 2150, Math.round(18.4 * 1024 / 0.68)])
+  // The smaller half decides when uploads are the faster ones.
+  assert.equal((await report(module, 'client:2', 'speed')).peak, Math.round(6.7 * 1024 / 0.32))
 })
 
 test('asks qui for today from the household’s midnight', async () => {
   await using module = await start()
   await module.catalog()
-  await report(module, 'all', 'speed')
+  await report(module, 'client:1', 'speed')
   assert.equal(module.requests.find(({ url }) => url.pathname.endsWith('transfer-history'))!.url.searchParams.get('from'), '2026-12-23T16:00:00.000Z')
 })
 
@@ -100,40 +103,37 @@ test('keeps an hour of speeds', async () => {
   await using module = await start()
   await module.catalog()
   module.advance(10 * 60_000)
-  const graph = (await report(module, 'all', 'speed')).graph
-  assert.deepEqual(graph.map(({ down }: any) => down > 0).lastIndexOf(true), 23)
-  assert.equal(graph.filter(({ down }: any) => down > 0).length, 2)
+  const filled = async () => { const found = await report(module, 'client:1', 'speed'); return Array.from({ length: 12 }, (_, index) => found[`down${index}`] > 0) .flatMap((on, index) => on ? [index] : []) }
+  assert.deepEqual(await filled(), [9, 11])
   module.advance(3_600_000)
-  assert.equal((await report(module, 'all', 'speed')).graph.filter(({ down }: any) => down > 0).length, 1)
+  assert.deepEqual(await filled(), [11])
 })
 
 test('reports what finished, newest first, and how much of it today', async () => {
   await using module = await start({ clients: both })
   await module.catalog()
-  const { count, today, items } = await report(module, 'all', 'finished')
-  assert.deepEqual([count, today], [3, 2])
-  assert.deepEqual(items.map(({ name, detail, at }: any) => [name, detail, at]), [
-    ['new.iso', '4 GB · Home', '2026-12-24T03:48:00.000Z'], ['between.iso', '1.9 GB · Seedbox', '2026-12-24T03:00:00.000Z'], ['yesterday.iso', '4 GB · Home', '2026-12-23T04:00:00.000Z'],
-  ])
-  assert.equal((await report(module, 'client:1', 'finished')).items[0].detail, '4 GB')
+  const { count, today, items } = await report(module, 'client:1', 'finished')
+  assert.deepEqual([count, today], [2, 1])
+  assert.deepEqual(items.map(({ name, size, at }: any) => [name, size, at]), [['new.iso', '4 GB', '2026-12-24T03:48:00.000Z'], ['yesterday.iso', '4 GB', '2026-12-23T04:00:00.000Z']])
 })
 
 test('goes on without a client that is offline or doesn’t answer', async () => {
   for (const qui of [{ clients: [both[0], client(2, 'Seedbox', { connected: false })] }, { clients: both, answer: ({ url }: ModuleRequest) => url.pathname.startsWith('/api/instances/2/') ? new Response('', { status: 500 }) : undefined }]) {
     await using module = await start(qui)
     await module.catalog()
-    assert.deepEqual((await report(module, 'all', 'clients')).items.map(({ name, state, problem, online }: any) => [name, state, problem, online]), [['Home', 'good', '', true], ['Seedbox', 'bad', 'Can’t connect', false]])
-    assert.equal((await report(module, 'all', 'downloads')).away, 1)
+    assert.equal((await report(module, 'client:1', 'downloads')).count, 7)
     assert.equal(await report(module, 'client:2', 'downloads'), null)
-    assert.equal((await report(module, 'client:2', 'clients')).items[0].state, 'bad')
+    const [home, seedbox] = [await report(module, 'client:1', 'clients'), await report(module, 'client:2', 'clients')]
+    assert.deepEqual([home.state, home.seeding, home.free], ['good', '84 seeding', '1.8 TB free'])
+    assert.deepEqual([seedbox.state, seedbox.problem, seedbox.online], ['bad', 'Can’t connect', false])
   }
 })
 
 test('the sensors are plain numbers', async () => {
   await using module = await start({ clients: both })
   await module.catalog()
-  const keys = ['all/downloading', 'all/down', 'all/up', 'client:2/free']
-  assert.deepEqual((await module.refresh(keys)).map(({ value }) => value), [{ value: 4, digits: 0 }, { value: 18.4, unit: 'MB/s', digits: 1 }, { value: 8.8, unit: 'MB/s', digits: 1 }, { value: 412, unit: 'GB', digits: 0 }])
+  const keys = ['client:1/downloading', 'client:1/down', 'client:2/up', 'client:2/free']
+  assert.deepEqual((await module.refresh(keys)).map(({ value }) => value), [{ value: 4, digits: 0 }, { value: 18.4, unit: 'MB/s', digits: 1 }, { value: 6.7, unit: 'MB/s', digits: 1 }, { value: 412, unit: 'GB', digits: 0 }])
 })
 
 test('pauses one torrent, and stays busy until qui reports it', async () => {
@@ -142,42 +142,42 @@ test('pauses one torrent, and stays busy until qui reports it', async () => {
     : paused && url.pathname.endsWith('/torrents') && !url.search.includes('completed') ? Response.json({ torrents: [{ ...going[0], state: 'stoppedDL' }], total: 1, serverState: state }) : undefined })
   await module.catalog()
   const id = `1/${hash('a')}`
-  const tap = (args: Record<string, unknown>, key = 'all', action = 'pause') => module.invoke({ key, capability: 'satorusaka.qui.downloads.v1', action, args })
+  const tap = (args: Record<string, unknown>, key = 'client:1', action = 'pause') => module.invoke({ key, capability: 'satorusaka.qui.downloads.v1', action, args })
   assert.equal(await tap({ id }), 'accepted')
   assert.deepEqual(posts(module).map(({ url, body }) => [url.pathname, JSON.parse(String(body))]), [['/api/instances/1/torrents/bulk-action', { action: 'pause', hashes: [hash('a')] }]])
-  const row = async () => (await report(module, 'all', 'downloads')).items.find((item: any) => item.id === id)
+  const row = async () => (await report(module, 'client:1', 'downloads')).items.find((item: any) => item.id === id)
   assert.deepEqual([(await row()).busy, (await row()).paused], [true, false])
   paused = true
   module.advance(10_000)
   assert.deepEqual([(await row()).busy, (await row()).paused], [false, true])
   for (const args of [{ id: `2/${hash('a')}` }, { id: '1/../../x' }, { id: 'all' }]) assert.equal(await tap(args), 'declined')
-  assert.equal(await tap({ id }, 'all', 'delete'), 'declined')
+  assert.equal(await tap({ id }, 'client:1', 'delete'), 'declined')
   assert.equal(posts(module).length, 1)
 })
 
 test('stops waiting for a tap that never shows', async () => {
   await using module = await start({ answer: ({ method }) => method === 'POST' ? Response.json({}) : undefined })
   await module.catalog()
-  await module.invoke({ key: 'all', capability: 'satorusaka.qui.downloads.v1', action: 'pause', args: { id: `1/${hash('a')}` } })
+  await module.invoke({ key: 'client:1', capability: 'satorusaka.qui.downloads.v1', action: 'pause', args: { id: `1/${hash('a')}` } })
   module.advance(31_000)
-  assert.ok((await report(module, 'all', 'downloads')).items.every(({ busy }: any) => !busy))
+  assert.ok((await report(module, 'client:1', 'downloads')).items.every(({ busy }: any) => !busy))
 })
 
 test('says what the key lacks for a button, and goes on reading', async () => {
   await using module = await start({ answer: ({ method }) => method === 'POST' ? new Response('API key needs Torrents: write\n', { status: 403 }) : undefined })
   await module.catalog()
-  assert.equal(await module.invoke({ key: 'all', capability: 'satorusaka.qui.downloads.v1', action: 'pause', args: { id: `1/${hash('a')}` } }), 'declined')
-  const row = (await report(module, 'all', 'downloads')).items.find((item: any) => item.name === 'fast.iso')
+  assert.equal(await module.invoke({ key: 'client:1', capability: 'satorusaka.qui.downloads.v1', action: 'pause', args: { id: `1/${hash('a')}` } }), 'declined')
+  const row = (await report(module, 'client:1', 'downloads')).items.find((item: any) => item.name === 'fast.iso')
   assert.deepEqual([row.note, row.busy], ['Key needs Torrents: write', false])
 })
 
-test('slows down only the clients that aren’t slow yet', async () => {
+test('slows a client down only when it isn’t slow yet', async () => {
   await using module = await start({ clients: both, answer: ({ url, method }) => method === 'POST' ? Response.json({ enabled: true })
     : url.pathname === '/api/instances/2/alternative-speed-limits' ? Response.json({ enabled: true }) : undefined })
   await module.catalog()
-  assert.equal(await module.invoke({ key: 'all', capability: 'satorusaka.qui.speed.v1', action: 'slow', args: {} }), 'accepted')
+  for (const key of ['client:1', 'client:2']) assert.equal(await module.invoke({ key, capability: 'satorusaka.qui.speed.v1', action: 'slow', args: {} }), 'accepted')
   assert.deepEqual(posts(module).map(({ url }) => url.pathname), ['/api/instances/1/alternative-speed-limits/toggle'])
-  assert.equal((await report(module, 'all', 'speed')).busy, true)
+  assert.equal((await report(module, 'client:1', 'speed')).own.busy, true)
 })
 
 test('explains a wrong key, a key that may not read and an address without qui', async () => {
@@ -193,6 +193,6 @@ test('explains a wrong key, a key that may not read and an address without qui',
 })
 
 test('works under a path', async () => {
-  await using module = await start({ answer: ({ url }) => url.pathname === '/qui/api/instances' ? Response.json([]) : undefined }, 'https://home.example/qui/')
-  assert.equal((await module.catalog()).length, 4)
+  await using module = await start({ answer: ({ url }) => url.pathname === '/qui/api/instances' ? Response.json([client(1, 'Home', { connected: false })]) : undefined }, 'https://home.example/qui/')
+  assert.equal((await module.catalog()).length, 5)
 })

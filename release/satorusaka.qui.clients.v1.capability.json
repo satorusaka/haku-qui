@@ -3,72 +3,50 @@
   "report": {
     "type": "object",
     "required": [
-      "count",
-      "items"
+      "state",
+      "problem",
+      "online",
+      "seeds",
+      "down",
+      "up",
+      "free",
+      "seeding"
     ],
     "properties": {
-      "count": {
+      "state": {
+        "type": "string",
+        "maxLength": 4,
+        "enum": [
+          "good",
+          "warn",
+          "bad"
+        ]
+      },
+      "problem": {
+        "type": "string",
+        "maxLength": 32
+      },
+      "online": {
+        "type": "boolean"
+      },
+      "seeds": {
         "type": "number"
       },
-      "items": {
-        "type": "array",
-        "maxItems": 16,
-        "items": {
-          "type": "object",
-          "required": [
-            "id",
-            "name",
-            "state",
-            "problem",
-            "online",
-            "down",
-            "up",
-            "free",
-            "seeding"
-          ],
-          "properties": {
-            "id": {
-              "type": "string",
-              "maxLength": 16
-            },
-            "name": {
-              "type": "string",
-              "maxLength": 64
-            },
-            "state": {
-              "type": "string",
-              "maxLength": 4,
-              "enum": [
-                "good",
-                "warn",
-                "bad"
-              ]
-            },
-            "problem": {
-              "type": "string",
-              "maxLength": 32
-            },
-            "online": {
-              "type": "boolean"
-            },
-            "down": {
-              "type": "string",
-              "maxLength": 16
-            },
-            "up": {
-              "type": "string",
-              "maxLength": 16
-            },
-            "free": {
-              "type": "string",
-              "maxLength": 24
-            },
-            "seeding": {
-              "type": "string",
-              "maxLength": 24
-            }
-          }
-        }
+      "down": {
+        "type": "string",
+        "maxLength": 16
+      },
+      "up": {
+        "type": "string",
+        "maxLength": 16
+      },
+      "free": {
+        "type": "string",
+        "maxLength": 24
+      },
+      "seeding": {
+        "type": "string",
+        "maxLength": 24
       }
     }
   },

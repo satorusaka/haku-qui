@@ -5,7 +5,6 @@
     "required": [
       "count",
       "today",
-      "away",
       "items"
     ],
     "properties": {
@@ -13,9 +12,6 @@
         "type": "number"
       },
       "today": {
-        "type": "number"
-      },
-      "away": {
         "type": "number"
       },
       "items": {
@@ -27,7 +23,7 @@
             "id",
             "name",
             "plain",
-            "detail",
+            "size",
             "at"
           ],
           "properties": {
@@ -43,9 +39,9 @@
               "type": "string",
               "maxLength": 40
             },
-            "detail": {
+            "size": {
               "type": "string",
-              "maxLength": 64
+              "maxLength": 16
             },
             "at": {
               "type": "string",

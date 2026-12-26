@@ -18,37 +18,37 @@
   "widgets": [
     {
       "path": "release/satorusaka.qui.clients.widget.json",
-      "sha256": "1d4db1374cf2d98e3e3eb03a8023c5ee9e8bdd20fa201a7c6716e6a0cff8a26c"
+      "sha256": "64208ea3449580590de346ea9958987f8711d01539d37b8949196cbf1010bddc"
     },
     {
       "path": "release/satorusaka.qui.downloads.widget.json",
-      "sha256": "905d093884e9cc7e546e71a994ec591e102764a7e25727ebcf7c740d70e9120a"
+      "sha256": "980b7e2f64471040314d577b5fe55b949fedd439925d9b5f216c5888548c7087"
     },
     {
       "path": "release/satorusaka.qui.finished.widget.json",
-      "sha256": "994f51a0a8ea07016feed23e6cfd7d585a837c5f1dc3397eb6145940e37156ef"
+      "sha256": "76c33c2812cd59adf5b37c4feb762aaaae356de97a48a750c019ec0c606e8fdb"
     },
     {
       "path": "release/satorusaka.qui.speed.widget.json",
-      "sha256": "5e3e9f4401da22f3fa88f76fc1b07bc77c2f9a23f1d5f694efa58789d4c8aa3b"
+      "sha256": "4e250bbda50a26e512d3e9aa42e0e6773da02156c8f9307bb409d37d60192240"
     }
   ],
   "capabilities": [
     {
       "path": "release/satorusaka.qui.clients.v1.capability.json",
-      "sha256": "c4725f07bce8dbea0e6b12f036d27bf52dacfefb5141b23d34a55581b039dff0"
+      "sha256": "f2e7fdf9136cf83c592aa0a1f8b97d3b76b08f5aaa8c21bd0ecb78dbef1089f5"
     },
     {
       "path": "release/satorusaka.qui.downloads.v1.capability.json",
-      "sha256": "3d3046a2c0fb9ed5af45f7969a6ed9c56df930518562453a229bb0de2e849882"
+      "sha256": "371952b232ca20ebfd3cad854405f927a4bc41e2b93a0699d84d694ba3f9f7b0"
     },
     {
       "path": "release/satorusaka.qui.finished.v1.capability.json",
-      "sha256": "00f8d5f44e8d475454429adde28232465352902f6476ccd9743b2bd1ae4b38c9"
+      "sha256": "244172d7bbb9a02843847ca41dcba1a490bd581d08761736a66d9adfa162c620"
     },
     {
       "path": "release/satorusaka.qui.speed.v1.capability.json",
-      "sha256": "78a772cf30940f7358545ced76729c833379e8006fd425855365bdc4e4922773"
+      "sha256": "ec6e65622ff378eabbaf0f2e54de69b3453b47b8cbae5f2d8f3bba169b2081f9"
     }
   ],
   "connection": {
@@ -75,7 +75,7 @@
   "runtime": {
     "module": {
       "path": "release/runtime.js",
-      "sha256": "44886eff214b33979e8ee80b33c1d465ae7b878bfd9b9d9c02d0ffaa85d27242"
+      "sha256": "ca6a5368d1938d0ecf992c65d4668bbd5d9a3f92d25a4e28106c3f8556dd49e9"
     },
     "refreshSeconds": 15,
     "actions": true,

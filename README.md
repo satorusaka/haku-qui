@@ -5,11 +5,11 @@ A Haku extension that shows what qBittorrent is doing, read from your own [qui](
 ![The widgets](docs/widgets-dark.png)
 
 - **Downloads** (2×1, 2×2, 4×2, 4×4): progress, speed and time left, the one closest to done first. Amber gets nowhere, for example without peers. Grey is paused or waiting. Turn on **Allow pause and resume** in the widget's settings for the buttons.
-- **Speed** (2×1, 2×2, 4×2, 4×4): download and upload now, and over the last hour. 4×4 adds what was downloaded today and the free space. **Allow slowing down** adds a button for qBittorrent's alternative speed limits.
+- **Speed** (2×1, 2×2, 4×2, 4×4): download and upload now, and over the last hour. 4×4 adds what was downloaded today and the free space. **Allow slowing down** adds a button per client for qBittorrent's alternative speed limits.
 - **Finished** (2×2, 4×2, 4×4): the latest finished torrents, and how many finished today.
 - **Clients** (2×2, 4×2, 4×3): each qBittorrent that qui manages: whether it is online, its speeds, free space and how many torrents it seeds.
 
-Each widget shows all clients together, or one of them. Turn off **Show names** in Downloads and Finished to show a torrent's size in place of its name.
+Each widget shows one client, or up to eight that you pick, added up. A client that doesn't answer is counted as offline. Turn off **Show names** in Downloads and Finished to show a torrent's size in place of its name.
 
 The number downloading, both speeds and each client's free space are sensors, with history.
 
@@ -28,7 +28,7 @@ qui has no permission for only pausing: Torrents: write also lets a key delete t
 
 The extension sends the key only to qui's address, and only reads unless someone taps a button. Anyone at the display can tap, so the buttons are off until you turn them on. Never commit a key to this repository.
 
-Haku reads qui every 15 seconds. The hour of speeds is collected by the extension, so it starts empty. A client's free space is that of the disk it saves to by default.
+Needs Haku with several resources per widget (HAK-672). Haku reads qui every 15 seconds. The hour of speeds is collected by the extension, so it starts empty. A client's free space is that of the disk it saves to by default.
 
 ## Develop
 
