@@ -26,7 +26,7 @@ const top = (...end: WidgetNode[]) => heading('download', 'Downloads', missing(d
 const counted = (count: WidgetRef, word: string) => line(4, value(count, { digits: 0, typography: size(15, 'medium') }), name(word, 15))
 const headline = either(when(counted(f('active'), 'active'), some(f('active'))), when(counted(f('count'), 'paused'), going, is(f('active'), 0)), when(name('All done', 15), idle))
 
-const base = widget('satorusaka.qui.downloads', '1.0.0', 'Downloads', [downloads], {
+const base = widget('satorusaka.qui.downloads', '1.0.1', 'Downloads', [downloads], {
   '4x3..4x8': column(4, top(pager()), when(pages(f('items'), { limit: most.downloads, air: 2, row: whole }), going), when(nothing(15, quiet('Last one')), idle)),
   '4x2': column(3, top(pager()), when(pages(f('items'), { limit: most.downloads, air: 3, row: tight }), going), when(nothing(15, quiet('Last one')), idle)),
   '2x2': column(0,

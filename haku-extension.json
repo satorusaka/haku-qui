@@ -5,12 +5,12 @@
   "description": "What qBittorrent is downloading, how fast, and what just finished, from your own qui.",
   "icon": "download",
   "repository": "satorusaka/haku-qui",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "compatibility": {
     "serverMajor": 1,
     "haku": "0.2.0"
   },
-  "sdk": "0.4.0",
+  "sdk": "0.6.0",
   "iconFile": {
     "path": "release/icon.png",
     "sha256": "0a0bcd53502df239767835634e8f971c1d90df75817afc13e97e8e0c242e029d"
@@ -22,11 +22,11 @@
     },
     {
       "path": "release/satorusaka.qui.downloads.widget.json",
-      "sha256": "da652d4c6fe4f37b83319bac26feb89be3d438453e0ee10ff090ad5b2188b7c4"
+      "sha256": "59b383784bc9bb764d4c4a3ad51d3a74ba7052fda273295902b7370721a01bfb"
     },
     {
       "path": "release/satorusaka.qui.finished.widget.json",
-      "sha256": "093b4dbcc5396f5dc4fb1a99cd6167d04b252c84471b062c42e1e6cc3898e018"
+      "sha256": "e04c6cebfdcf3235e649bbdeee2796f4831bb2403cf67da760758cb84b52ba23"
     },
     {
       "path": "release/satorusaka.qui.speed.widget.json",

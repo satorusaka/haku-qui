@@ -32,7 +32,7 @@ export const quiet = (words: Parameters<typeof text>[0], points = 12, ink: 'seco
 export const inked = (words: Words, ink: string, points = 12) => paint(text(words, 'body', { ...size(points), lines: 1 }), ink)
 export const heading = (glyph: Glyph, title: Words, ...end: WidgetNode[]) => apart(8, line(6, level(icon(glyph, undefined, 16), 'secondary'), level(name(title), 'secondary')), ...end)
 /** How long ago, which keeps counting between reports. */
-export const elapsed = (at: WidgetRef, points = 12) => value(at, { format: 'elapsed', level: 'secondary', typography: size(points) })
+export const elapsed = (at: WidgetRef, points = 12) => value(at, { format: 'duration', direction: 'since', style: 'largest', level: 'secondary', typography: size(points) })
 export const ago = (at: WidgetRef, points = 12) => line(3, elapsed(at, points), quiet('ago', points))
 
 export const arrow = (way: 'down' | 'up', points = 14) => paint(icon(way === 'down' ? 'arrow_downward' : 'arrow_upward', way === 'down' ? 'Download' : 'Upload', points), way)
