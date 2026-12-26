@@ -13,7 +13,7 @@ const empty = level(text('Nothing finished yet', 'body', { ...size(13), lines: 2
 const nothing = when(empty, none)
 
 const base = widget('satorusaka.qui.finished', '1.0.0', 'Finished', [finished], {
-  '4x4': column(6, top, when(scrolling(f('items'), { limit: most.finished, air: 5, row: item => row(10, done(18), wide(lines(1, named(item, shown), when(quiet(item.size!, 11, 'tertiary'), single(finished)), when(quiet(joined(' · ', item.size!, item['entry.name']!), 11, 'tertiary'), several(finished)))), elapsed(item.at!)) }), any), nothing),
+  '4x3..4x8': column(6, top, when(scrolling(f('items'), { limit: most.finished, air: 5, row: item => row(10, done(18), wide(lines(1, named(item, shown), when(quiet(item.size!, 11, 'tertiary'), single(finished)), when(quiet(joined(' · ', item.size!, item['entry.name']!), 11, 'tertiary'), several(finished)))), elapsed(item.at!)) }), any), nothing),
   '4x2': column(4, top, when(scrolling(f('items'), { limit: most.finished, air: 3, row: item => row(8, done(15), wide(named(item, shown)), elapsed(item.at!)) }), any), nothing),
   '2x2': column(0, when(first(f('items'), item => spread(4, heading('download_done', 'Finished'), line(0, done(34)), lines(1, named(item, shown), ago(item.at!)))), any),
     when(spread(4, heading('download_done', 'Finished'), empty), none)),

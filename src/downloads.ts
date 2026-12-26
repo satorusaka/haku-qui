@@ -27,8 +27,8 @@ const counted = (count: WidgetRef, word: string) => line(4, value(count, { digit
 const headline = either(when(counted(f('active'), 'active'), some(f('active'))), when(counted(f('count'), 'paused'), going, is(f('active'), 0)), when(name('All done', 15), idle))
 
 const base = widget('satorusaka.qui.downloads', '1.0.0', 'Downloads', [downloads], {
-  '4x4': column(8, top(pager()), when(pages(f('items'), { limit: most.downloads, air: 5, row: whole }), going), when(nothing(15, quiet('Last one')), idle)),
-  '4x2': column(4, top(pager()), when(pages(f('items'), { limit: most.downloads, air: 5, row: tight }), going), when(nothing(15, quiet('Last one')), idle)),
+  '4x3..4x8': column(4, top(pager()), when(pages(f('items'), { limit: most.downloads, air: 2, row: whole }), going), when(nothing(15, quiet('Last one')), idle)),
+  '4x2': column(3, top(pager()), when(pages(f('items'), { limit: most.downloads, air: 3, row: tight }), going), when(nothing(15, quiet('Last one')), idle)),
   '2x2': column(0,
     when(first(f('items'), item => spread(4, top(), value(item.percent!, { digits: 0, unit: '%', unitStyle: 'compact', typography: size(32, 'light') }),
       lines(5, named(item, shown), progress(item, 5), either(when(line(3, quiet(item.left!), quiet('left')), is(item.state!, 'down'), { field: item.left!, equals: '', not: true }), when(quiet(item.left!), { field: item.state!, equals: 'down', not: true }))))), going),

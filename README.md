@@ -4,10 +4,10 @@ A Haku extension that shows what qBittorrent is doing, read from your own [qui](
 
 ![The widgets](docs/widgets-dark.png)
 
-- **Downloads** (2×1, 2×2, 4×2, 4×4): progress, speed and time left, the one closest to done first. Amber gets nowhere, for example without peers. Grey is paused or waiting. Turn on **Allow pause and resume** in the widget's settings for the buttons.
+- **Downloads** (2×1, 2×2, 4×2, and 4×3 to 4×8): progress, speed and time left, the one closest to done first. Amber gets nowhere, for example without peers. Grey is paused or waiting. Turn on **Allow pause and resume** in the widget's settings for the buttons.
 - **Speed** (2×1, 2×2, 4×2, 4×4): download and upload now, and over the last hour. 4×4 adds what was downloaded today and the free space. **Allow slowing down** adds a button per client for qBittorrent's alternative speed limits.
-- **Finished** (2×2, 4×2, 4×4): the latest finished torrents, and how many finished today.
-- **Clients** (2×2, 4×2, 4×3): each qBittorrent that qui manages: whether it is online, its speeds, free space and how many torrents it seeds.
+- **Finished** (2×2, 4×2, and 4×3 to 4×8): the latest finished torrents, and how many finished today.
+- **Clients** (2×2, 4×2, and 4×3 to 4×8): each qBittorrent that qui manages: whether it is online, its speeds, free space and how many torrents it seeds.
 
 Each widget shows one client, or up to eight that you pick, added up. A client that doesn't answer is counted as offline. Turn off **Show names** in Downloads and Finished to show a torrent's size in place of its name.
 
