@@ -13,6 +13,8 @@ Each widget shows one client, or up to eight that you pick, added up. A client t
 
 The number downloading, both speeds and each client's free space are sensors, with history.
 
+Full pages can show how many torrents are downloading.
+
 ## Set it up
 
 1. In qui, open **Settings › API Keys** and create a key with the permissions below.
@@ -28,7 +30,7 @@ qui has no permission for only pausing: Torrents: write also lets a key delete t
 
 The extension sends the key only to qui's address, and only reads unless someone taps a button. Anyone at the display can tap, so the buttons are off until you turn them on. Never commit a key to this repository.
 
-Needs Haku with several resources per widget (HAK-672). Haku reads qui every 15 seconds. The hour of speeds is collected by the extension, so it starts empty. A client's free space is that of the disk it saves to by default.
+Needs Haku 0.3.0. Haku reads qui every 15 seconds. The hour of speeds is collected by the extension, so it starts empty. A client's free space is that of the disk it saves to by default.
 
 ## Develop
 
@@ -48,6 +50,7 @@ Needs Node 24. `npm install` brings [haku-sdk](https://github.com/satorusaka/Hak
 | `src/module.ts` | The module Haku runs in its sandbox: qui's API to reports |
 | `src/capabilities.ts` | What the module reports to the four widgets |
 | `src/downloads.ts`, `src/speed.ts`, `src/finished.ts`, `src/clients.ts` | The widgets; `src/parts.ts` holds what they share |
+| `src/complications.ts` | The small readings for full pages |
 | `release/`, `haku-extension.json` | What Haku installs. Generated: run `npm run build` |
 
 Tested with qui 1.40.0 and qBittorrent 5.3.2.

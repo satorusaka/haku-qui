@@ -1,5 +1,6 @@
 import { defineExtension } from 'haku-sdk/extension'
 import { clients, downloads, finished, speed } from './src/capabilities.ts'
+import { complications } from './src/complications.ts'
 import clientsWidget from './src/clients.ts'
 import downloadsWidget from './src/downloads.ts'
 import finishedWidget from './src/finished.ts'
@@ -12,9 +13,10 @@ export default defineExtension({
   icon: 'download',
   iconFile: 'icon.png',
   repository: 'satorusaka/haku-qui',
-  version: '1.0.2',
-  haku: '0.2.0',
+  version: '1.1.0',
+  haku: '0.3.0',
   widgets: [downloadsWidget, speedWidget, finishedWidget, clientsWidget],
+  complications,
   capabilities: [downloads, speed, finished, clients],
   settings: [
     { key: 'address', label: 'qui address', type: 'address' },
